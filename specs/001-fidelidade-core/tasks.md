@@ -20,27 +20,32 @@ description: "Task list for Dona Rafa loyalty system feature 001"
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-- [ ] T001 Create project structure per implementation plan
-- [ ] T002 Initialize Node.js project with dependencies (React, Vite, TS)
+- [x] T001 Create project structure per implementation plan
+- [x] T002 Initialize Node.js project with dependencies (React, Vite, TS)
 - [ ] T003 Configure linting and formatting tools (eslint, prettier)
 
 ## Phase 2: Foundational (Blocking Prerequisites) ⚠️ CRITICAL
 
-- [ ] T004 Setup database schema and migration framework (PostgreSQL via Supabase)
-- [ ] T005 Implement authentication/authorization framework (Supabase Auth + JWT)
-- [ ] T006 Setup API routing and middleware structure
-- [ ] T007 Create base models/entities (customers, loyalty_cards, purchases, rewards, redemptions, administrators)
-- [ ] T008 Configure error handling and logging infrastructure
-- [ ] T009 Setup environment configuration management (.env, secrets)
+- [x] T004 Setup database schema and migration framework (PostgreSQL via Supabase) — `supabase init` + 4 migrations em `supabase/migrations/`
+- [ ] T005 Implement authentication/authorization framework (Supabase Auth + JWT) — `administrators` + `is_admin()` prontos; falta login no frontend
+- [ ] T006 Setup API routing and middleware structure — RPCs no banco prontas (contrato em `contracts/rpc-functions.md`); Edge Functions ficam para a fase de frontend
+- [x] T007 Create base models/entities (customers, loyalty_cards, purchases, rewards, redemptions, administrators) + `audit_log`, `wallet_passes`, `loyalty_rules`
+- [x] T008 Configure error handling and logging infrastructure — erros com SQLSTATE + `audit_log` append-only
+- [ ] T009 Setup environment configuration management (.env, secrets) — `.env.example` + `app.settings.encryption_key` no deploy
+
+## Validação local (harness)
+
+- [x] V001 Harness PGlite com pgcrypto emulando Supabase (`scripts/validate-db.mjs`)
+- [x] V002 `npm run db:validate` — 24/24 cenários (cadastro, CPF, idempotência, saldo, RLS, auditoria, rotação de QR, cancelamento)
 
 ## Phase 3: User Story 1 - Cadastro de Cliente (Priority: P1) 🎯 MVP
 
 ### US1: Cadastro de cliente com dados pessoais
 - [ ] US1-1 [P] Create client registration form with validation (nome, CPF, email, celular, CEP)
-- [ ] US1-2 [P] Validate CPF format using algorithm
-- [ ] US1-3 [P] Store personal data encrypted at rest (pgcrypto)
+- [x] US1-2 [P] Validate CPF format using algorithm — `private.is_valid_cpf` (dígitos verificadores) + `register_customer`
+- [x] US1-3 [P] Store personal data encrypted at rest (pgcrypto) — `cpf_enc`/`email_enc`/`phone_enc` + `*_hash` HMAC
 - [ ] US1-4 [P] Display validation errors clearly
-- [ ] US1-5 [P] Test independent: can register valid data → record created; invalid CPF → error shown
+- [x] US1-5 [P] Test independent: can register valid data → record created; invalid CPF → error shown — cenários no `npm run db:validate`
 
 ### US2: Emissão de cartão de fidelidade em carteiras digitais
 - [ ] US2-1 [P] Integrate Google Wallet API (LoyaltyClass, LoyaltyObject)

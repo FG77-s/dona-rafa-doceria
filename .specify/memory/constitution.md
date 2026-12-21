@@ -1,50 +1,50 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Dona Rafa Doceria — Constitution
+
+**Version**: 1.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Stack Fixo e Enxuto (NON-NEGOTIABLE)
+Frontend React 19 + Vite + TypeScript (strict). Backend Supabase (PostgreSQL, RLS, RPCs, Edge Functions). Nada de framework extra de estado, ORM ou servidor próprio sem aprovação explícita. Menos peças = menos superfície de ataque e menos manutenção para uma doceria.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Dados Pessoais São Veneno (LGPD por Design)
+CPF, e-mail e celular nunca são armazenados em texto plano. Sempre: `hash` (HMAC-SHA256 com chave) para busca/unicidade + `bytea` cifrado com `pgp_sym_encrypt` para leitura autorizada. Chave fora do schema público. Consentimento (`consent_at`) é obrigatório no cadastro. Coleta mínima: nada além do necessário para a fidelidade.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Banco é a Fonte da Verdade
+Toda regra de negócio crítica (pontos, saldo, idempotência, imutabilidade) vive no PostgreSQL — em constraints, triggers e funções `SECURITY DEFINER`. O frontend não calcula pontos nem decide saldo; ele chama RPCs.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Auditoria Imutável
+`audit_log` é append-only. `UPDATE`/`DELETE` são bloqueados por trigger e por privilégios. Toda escrita em tabela de negócio gera registro. Histórico não se apaga — se corrige com novo lançamento.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Idempotência em Toda Escrita de Dinheiro/Ponto
+Compra e resgate exigem `idempotency_key` única. Requisição repetida devolve o resultado anterior sem duplicar pontos. QR Code é bearer token: rotacionável, revogável.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### VI. Simplicidade > Elegância (YAGNI)
+MVP primeiro. Nenhuma abstração antes do segundo uso. Sem fila, sem cache, sem microserviço. Se dá para fazer com uma RPC e uma constraint, faz-se assim.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### VII. Testes Reais e Verificáveis
+Toda migration precisa rodar contra um PostgreSQL real antes do commit (harness local com PGlite quando não há Docker) cobrindo: cadastro, CPF inválido, idempotência, saldo, RLS, imutabilidade da auditoria. "Parece certo" não é verificação.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Segurança e Operação
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- RLS habilitado em **todas** as tabelas do schema `public`; default deny.
+- Escritas privilegiadas apenas via RPCs `SECURITY DEFINER` com `SET search_path` fixo, ou `service_role`.
+- Funções de admin validam `public.is_admin()` (registro em `administrators` com `active = true`).
+- Segredos só em variáveis de ambiente / GUC (`app.settings.encryption_key`); nunca no git.
+- `anon` não lê PII. `authenticated` só lê o que a RLS permitir.
+- Migrations são versionadas e imutáveis após aplicadas em produção; correção = nova migration.
+- Operação de banco em produção só com `supabase db push` revisado e backup prévio.
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+## Fluxo de Desenvolvimento (Spec-Driven)
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+1. `specify` — o que e por quê (sem stack).
+2. `clarify` — resolver ambiguidades.
+3. `plan` — arquitetura, contratos, fases.
+4. `tasks` — checklist executável.
+5. `build` — implementar a fatia completa, validar com execução real, marcar tasks, commitar.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Cada feature nasce e morre numa branch `NNN-nome` com `specs/NNN-nome/`. Sem spec, não há código.
+
+## Governança
+
+Esta constituição sobrepõe-se a preferências de estilo e conveniências momentâneas. Emendas exigem atualização deste arquivo, justificativa em uma linha e bump de versão. Desvios só são aceitos se registrados no `plan.md` como Complexity Tracking.

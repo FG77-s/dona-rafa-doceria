@@ -69,11 +69,13 @@ proj-dona-rafa/
 - [ ] Validar requisitos Apple PassKit (certificados, Pass Type ID)
 
 ### Phase 1: Database & Core
-- [ ] Migration 001: criar tabelas (customers, loyalty_cards, purchases, rewards, redemptions, administrators, audit_log)
-- [ ] RLS policies para cada tabela
-- [ ] Triggers para histórico imutável e auditoria
-- [ ] Edge Function: register-purchase (idempotente, com QR token)
-- [ ] Edge Function: issue-card (emissão de cartão)
+- [x] Migration 001: criar tabelas (customers, loyalty_cards, purchases, rewards, redemptions, administrators, audit_log) — + `wallet_passes`, `loyalty_rules`
+- [x] RLS policies para cada tabela
+- [x] Triggers para histórico imutável e auditoria
+- [x] RPCs no banco: register_customer, admin_register_purchase, admin_redeem_reward, admin_issue_card, etc. (`contracts/rpc-functions.md`)
+- [ ] Edge Function: register-purchase (wrapper fino sobre a RPC, com rate limit)
+- [ ] Edge Function: issue-card (wrapper thin sobre a RPC)
+- [x] Harness de validação local (PGlite + pgcrypto) — `npm run db:validate`
 
 ### Phase 2: Frontend Core
 - [ ] Página de cadastro de cliente com validação de CPF
