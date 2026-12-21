@@ -1,0 +1,70 @@
+# Constitution: Dona Rafa Doceria Loyalty System
+
+## Core Principles
+
+1. **Intent-Driven Development**  
+   Specifications define user behavior and business rules, not implementation details.
+
+2. **Minimal Viable Product First**  
+   Build core functionality before adding advanced features.
+
+3. **Security by Design**  
+   All data handling must comply with LGPD requirements and secure storage practices.
+
+4. **Scalable Architecture**  
+   Design for horizontal scaling with Supabase and modular components.
+
+5. **Developer Experience First**  
+   Clean code, clear documentation, and maintainable patterns.
+
+## Project Values
+
+- **Customer-Centric**: The loyalty system must enhance the customer experience.
+- **Simplicity**: Avoid over-engineering; keep solutions elegant and focused.
+- **Reliability**: Ensure high availability and data integrity.
+- **Flexibility**: Support future expansions (delivery, additional payment methods).
+- **Compliance**: Adhere to Brazilian data protection laws (LGPD) and platform requirements.
+
+## Technical Boundaries
+
+- **Frontend**: React + Vite (PWA support required)
+- **Backend**: Node.js + Supabase (Edge Functions for business logic)
+- **Database**: PostgreSQL via Supabase
+- **Auth**: Supabase Auth + JWT
+- **Wallet Integration**: Google Wallet API + Apple PassKit (Pass Type ID)
+- **Deployment**: Vercel/Netlify for frontend, Supabase for backend
+
+## Non-Goals
+
+- Do not implement payment processing
+- Do not handle physical delivery logistics
+- Do not create custom CMS for content management
+- Do not implement advanced analytics beyond basic usage tracking
+
+## Success Criteria
+
+- ✅ Customers can register with email/phone/CPF
+- ✅ Admin panel allows QR code registration for purchases
+- ✅ Loyalty cards work in Google Wallet and Apple Wallet
+- ✅ All transactions are recorded with audit trail
+- ✅ System handles concurrent operations safely
+- ✅ Code passes TypeScript + React + Node.js linting
+- ✅ Tests cover core functionality with ≥85% coverage
+
+## Team Guidelines
+
+- Use TypeScript with strict types
+- Follow React component patterns
+- Write tests for all new features
+- Maintain consistent code style (prettier, eslint)
+- Document all API endpoints and data models
+- Prioritize readability over cleverness
+
+## Execution Policy
+
+- No breaking changes without owner approval
+- All features must be testable
+- All changes must pass CI checks
+- No hardcoded values (use environment variables)
+- All secrets must be managed via Supabase Vault or .env files (never committed)
+
