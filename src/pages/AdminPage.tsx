@@ -1,10 +1,21 @@
 import { useState } from 'react';
 import { isAdmin, signOutAdmin } from '../lib/auth';
-import { registerPurchase, type PurchaseResult } from '../lib/api';
+import {
+  registerPurchase,
+  redeemReward,
+  fetchActiveRewards,
+  fetchCustomer,
+  fetchCustomerHistory,
+  type PurchaseResult,
+  type CustomerSummary,
+  type RedemptionResult,
+} from '../lib/api';
 import { navigate } from '../lib/router';
 import QrScanner from '../components/QrScanner';
 
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type View = 'purchase' | 'history';
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -12,12 +23,32 @@ export default function AdminPage() {
   const [scannedQrToken, setScannedQrToken] = useState<string | null>(null);
   const [amountCents, setAmountCents] = useState<number>(0);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(crypto.randomUUID());
-  const [result, setResult] = useState<PurchaseResult | null>(null);
+  const [purchaseResult, setPurchaseResult] = useState<PurchaseResult | null>(null);
+  const [customer, setCustomer] = useState<CustomerSummary | null>(null);
+  const [history, setHistory] = useState<
+    Array<{
+      kind: string;
+      at: string;
+      points: number;
+      amount_cents: number | null;
+      status: string | null;
+    }>
+  >([]);
+  const [rewards, setRewards] = useState<
+    Array<{ id: string; name: string; description: string | null; points_cost: number }>
+  >([]);
+  const [redemptionResult, setRedemptionResult] = useState<RedemptionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [view, setView] = useState<View>('purchase');
 
   async function checkAuth() {
     setAuthed(await isAdmin());
+    try {
+      setRewards(await fetchActiveRewards());
+    } catch {
+      // recompensas opcionais; falha silenciosa
+    }
   }
 
   async function handleLogin() {
@@ -28,6 +59,11 @@ export default function AdminPage() {
     try {
       await signInAdmin(email, password);
       setAuthed(true);
+      try {
+        setRewards(await fetchActiveRewards());
+      } catch {
+        // recompensas opcionais
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha no login.');
     }
@@ -36,14 +72,16 @@ export default function AdminPage() {
   async function handleLogout() {
     await signOutAdmin();
     setAuthed(false);
-    setResult(null);
+    setCustomer(null);
+    setPurchaseResult(null);
+    setRedemptionResult(null);
     setError(null);
   }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
-    setResult(null);
+    setPurchaseResult(null);
     const token = qrToken.trim() || (scannedQrToken ?? '');
     if (!uuidRegex.test(token)) {
       setError('QR Code inválido. Informe o UUID do cartão.');
@@ -62,7 +100,8 @@ export default function AdminPage() {
         amountCents: amount,
         idempotencyKey: idempotencyKey.trim() || crypto.randomUUID(),
       });
-      setResult(res);
+      setPurchaseResult(res);
+      setCustomer(await fetchCustomer(res.customer_id));
       setQrToken('');
       setScannedQrToken(null);
       setAmountCents(0);
@@ -71,6 +110,49 @@ export default function AdminPage() {
       setError(err instanceof Error ? err.message : 'Falha ao registrar compra.');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleLookup() {
+    setError(null);
+    setCustomer(null);
+    setHistory([]);
+    const token = qrToken.trim() || (scannedQrToken ?? '');
+    if (!uuidRegex.test(token)) {
+      setError('QR Code inválido. Informe o UUID do cartão.');
+      return;
+    }
+    try {
+      setCustomer(await fetchCustomer(token));
+      setQrToken(token);
+      setScannedQrToken(token);
+      setHistory(await fetchCustomerHistory(token).then((r) => r.entries));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Cliente não encontrado.');
+    }
+  }
+
+  async function handleRedeem(rewardId: string, pointsCost: number) {
+    setError(null);
+    setRedemptionResult(null);
+    if (!customer) {
+      setError('Informe o cartão do cliente primeiro.');
+      return;
+    }
+    if (customer.points_balance < pointsCost) {
+      setError('Saldo insuficiente para resgatar esta recompensa.');
+      return;
+    }
+    try {
+      const res = await redeemReward({
+        qrToken: customer.card.qr_token,
+        rewardId,
+        idempotencyKey: crypto.randomUUID(),
+      });
+      setRedemptionResult(res);
+      setCustomer({ ...customer, points_balance: res.points_balance });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao resgatar recompensa.');
     }
   }
 
@@ -88,7 +170,7 @@ export default function AdminPage() {
           </div>
           <div className="card center">
             <h2>Acesso restrito</h2>
-            <p className="sub">Faça login para registrar compras via QR Code.</p>
+            <p className="sub">Faça login para registrar compras e resgatar recompensas.</p>
             <button className="btn" type="button" onClick={handleLogin}>
               Fazer login
             </button>
@@ -136,6 +218,7 @@ export default function AdminPage() {
                 onChange={(e) => {
                   setQrToken(e.target.value);
                   setScannedQrToken(null);
+                  setCustomer(null);
                 }}
               />
               <p className="muted">Conteúdo do QR Code impresso no cartão do cliente.</p>
@@ -143,7 +226,7 @@ export default function AdminPage() {
 
             <QrScanner
               onScan={(value) => {
-                const uuid = value.replace(/^donarafa:\/\/card\//i, '');
+                const uuid = value.replace(/^donarafa:\/\/\/card\//i, '').replace(/^donarafa:\/\//i, '');
                 setQrToken(uuid);
                 setScannedQrToken(uuid);
               }}
@@ -183,30 +266,144 @@ export default function AdminPage() {
           </form>
         </div>
 
-        {result && (
+        {purchaseResult && (
           <div className="card">
             <h2>Compra registrada</h2>
             <div className="kv">
               <span>Cliente</span>
-              <span>{result.customer_id}</span>
+              <span>{purchaseResult.customer_id}</span>
             </div>
             <div className="kv">
               <span>Valor</span>
-              <span>R$ {(result.amount_cents / 100).toFixed(2)}</span>
+              <span>R$ {(purchaseResult.amount_cents / 100).toFixed(2)}</span>
             </div>
             <div className="kv">
               <span>Pontos ganhos</span>
-              <span>{result.points_awarded}</span>
+              <span>{purchaseResult.points_awarded}</span>
             </div>
             <div className="kv">
               <span>Saldo atual</span>
-              <span>{result.points_balance} pontos</span>
+              <span>{purchaseResult.points_balance} pontos</span>
             </div>
-            {result.already_registered && (
+            {purchaseResult.already_registered && (
               <p className="muted">Esta compra já havia sido registrada (chave de idempotência repetida).</p>
             )}
-            <button className="btn ghost" type="button" onClick={() => setResult(null)}>
+            <button className="btn ghost" type="button" onClick={() => setPurchaseResult(null)}>
               Nova compra
+            </button>
+          </div>
+        )}
+
+        {customer && (
+          <div className="card">
+            <h2>Saldo do cliente</h2>
+            <div className="kv">
+              <span>Nome</span>
+              <span>{customer.full_name}</span>
+            </div>
+            <div className="kv">
+              <span>CPF</span>
+              <span>{customer.cpf}</span>
+            </div>
+            <div className="kv">
+              <span>Saldo de pontos</span>
+              <span>{customer.points_balance} pontos</span>
+            </div>
+            <div className="kv">
+              <span>Cartão</span>
+              <span>{customer.card.card_number}</span>
+            </div>
+            <button
+              className="btn ghost"
+              type="button"
+              onClick={() => {
+                setCustomer(null);
+                setHistory([]);
+                setQrToken('');
+                setScannedQrToken(null);
+              }}
+            >
+              Limpar consulta
+            </button>
+          </div>
+        )}
+
+        {history.length > 0 && (
+          <div className="card">
+            <h2>Histórico de movimentações</h2>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+              <thead>
+                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #ccc)' }}>
+                  <th style={{ padding: '0.5rem' }}>Data</th>
+                  <th style={{ padding: '0.5rem' }}>Tipo</th>
+                  <th style={{ padding: '0.5rem' }}>Pontos</th>
+                  <th style={{ padding: '0.5rem' }}>Valor</th>
+                  <th style={{ padding: '0.5rem' }}>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((entry, i) => (
+                  <tr key={i} style={{ borderBottom: '1px solid var(--muted-border, #eee)' }}>
+                    <td style={{ padding: '0.5rem' }}>{new Date(entry.at).toLocaleString('pt-BR')}</td>
+                    <td style={{ padding: '0.5rem' }}>
+                      {entry.kind === 'purchase'
+                        ? 'Compra'
+                        : entry.kind === 'redemption'
+                          ? 'Resgate'
+                          : entry.kind}
+                    </td>
+                    <td style={{ padding: '0.5rem' }}>{entry.points}</td>
+                    <td style={{ padding: '0.5rem' }}>
+                      {entry.amount_cents != null ? `R$ ${(entry.amount_cents / 100).toFixed(2)}` : '—'}
+                    </td>
+                    <td style={{ padding: '0.5rem' }}>{entry.status ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {rewards.length > 0 && (
+          <div className="card">
+            <h2>Recompensas disponíveis</h2>
+            <p className="sub">
+              {customer
+                ? `Saldo atual: ${customer.points_balance} pontos`
+                : 'Informe o cartão do cliente para ver o saldo.'}
+            </p>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              {rewards.map((reward) => (
+                <button
+                  key={reward.id}
+                  className="btn"
+                  type="button"
+                  disabled={!customer || customer.points_balance < reward.points_cost || !!redemptionResult}
+                  onClick={() => handleRedeem(reward.id, reward.points_cost)}
+                >
+                  {reward.name} — {reward.points_cost} pts
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {redemptionResult && (
+          <div className="card">
+            <h2>Recompensa resgatada</h2>
+            <div className="kv">
+              <span>Pontos gastos</span>
+              <span>{redemptionResult.points_spent}</span>
+            </div>
+            <div className="kv">
+              <span>Saldo restante</span>
+              <span>{redemptionResult.points_balance} pontos</span>
+            </div>
+            {redemptionResult.already_registered && (
+              <p className="muted">Este resgate já havia sido processado (idempotência repetida).</p>
+            )}
+            <button className="btn ghost" type="button" onClick={() => setRedemptionResult(null)}>
+              Novo resgate
             </button>
           </div>
         )}

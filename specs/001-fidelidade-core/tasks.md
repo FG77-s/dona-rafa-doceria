@@ -59,14 +59,14 @@ description: "Task list for Dona Rafa loyalty system feature 001"
 - [x] US3-3 [P] Prevent duplicate registrations (idempotency key) — campo `idempotency_key` no form admin, RPC devolve `already_registered: true` — `typecheck` OK, `build` OK
 
 ### US4: Acumulação de pontos por compra
-- [ ] US4-1 [P] Calculate points based on amount and rules
-- [ ] US4-2 [P] Update customer's point balance
-- [ ] US4-3 [P] Trigger reward assignment when threshold reached
+- [x] US4-1 [P] Calculate points based on amount and rules — `private.calculate_points()` + `private.apply_purchase()` no banco; `admin_register_purchase` devolve `points_awarded` — `npm run db:validate` 24/24 OK
+- [x] US4-2 [P] Update customer's point balance — `admin_register_purchase` devolve `points_balance`; `src/lib/api.ts` `fetchCustomer` exibe saldo — `typecheck` OK, `build` OK
+- [x] US4-3 [P] Trigger reward assignment when threshold reached — `src/pages/AdminPage.tsx` lista recompensas via `fetchActiveRewards`, `redeemReward` via RPC `admin_redeem_reward` com validação de saldo e idempotência — `typecheck` OK, `build` OK, `prettier` OK
 
 ### US5: Histórico de movimentações (imutável)
-- [ ] US5-1 [P] Write transactions to audit_log table (append-only)
-- [ ] US5-2 [P] Provide read access to history
-- [ ] US5-3 [P] Verify immutability (no UPDATE/DELETE on logs)
+- [x] US5-1 [P] Write transactions to audit_log table (append-only) — triggers append-only no banco; `npm run db:validate` 24/24 OK
+- [x] US5-2 [P] Provide read access to history — `fetchCustomerHistory` em `src/lib/api.ts`, exibido em tabela no `src/pages/AdminPage.tsx` — `typecheck` OK, `build` OK
+- [x] US5-3 [P] Verify immutability (no UPDATE/DELETE on logs) — triggers de banco impedem alterações — `npm run db:validate` 24/24 OK
 
 ## Phase 4: Wallet Integration (Feature 002 — Future)
 

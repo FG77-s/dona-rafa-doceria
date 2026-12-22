@@ -5,8 +5,8 @@
 
 ## Agora (2026-12-21)
 - Branch: `001-fidelidade-core` | dir: `/home/noxer/proj-dona-rafa`
-- Último commit: `db1b0c4 feat(frontend): US1 cadastro + login admin + registro de compra via QR Code`
-- Fase 0 (research) + Fase 1 (banco) concluídas. US1 (cadastro) + login admin + US3 (compra via QR) concluídos e verificados.
+- Último commit: `e8ea16c feat(us3-1): scanner QR via camera API para registro de compra`
+- Fase 0 (research) + Fase 1 (banco) concluídas. US1 (cadastro) + login admin + US3 completa (compra via QR com scanner câmera + UUID manual) concluídos e verificados.
 - Verificação real: `npm run typecheck` OK, `npm test` 10/10 OK, `npm run build` OK, `prettier --check` OK.
 - ts 7.1.2 incompatível com typescript-eslint → lint removido; verificação = tsc + vitest + prettier.
 

@@ -114,3 +114,52 @@ export async function fetchCustomerHistory(customerId: string): Promise<{
     }>;
   };
 }
+
+export type CustomerSummary = {
+  id: string;
+  full_name: string;
+  cpf: string;
+  email: string;
+  phone: string;
+  cep: string;
+  points_balance: number;
+  consent_at: string | null;
+  created_at: string | null;
+  card: {
+    id: string;
+    card_number: string;
+    qr_token: string;
+    status: string;
+  };
+};
+
+export async function fetchCustomer(customerId: string): Promise<CustomerSummary> {
+  const { data, error } = await getSupabase().rpc('admin_get_customer', {
+    p_customer_id: customerId,
+  });
+  if (error) throw new ApiError(translateDbError(error.message, error.code), error.code);
+  return data as CustomerSummary;
+}
+
+export type RedemptionResult = {
+  redemption_id: string;
+  customer_id: string;
+  points_spent: number;
+  points_balance: number;
+  status: string;
+  already_registered: boolean;
+};
+
+export async function redeemReward(params: {
+  qrToken: string;
+  rewardId: string;
+  idempotencyKey: string;
+}): Promise<RedemptionResult> {
+  const { data, error } = await getSupabase().rpc('admin_redeem_reward', {
+    p_qr_token: params.qrToken,
+    p_reward_id: params.rewardId,
+    p_idempotency_key: params.idempotencyKey,
+  });
+  if (error) throw new ApiError(translateDbError(error.message, error.code), error.code);
+  return data as RedemptionResult;
+}
