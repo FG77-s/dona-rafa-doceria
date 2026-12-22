@@ -5,8 +5,8 @@
 
 ## Agora (2026-12-21)
 - Branch: `001-fidelidade-core` | dir: `/home/noxer/proj-dona-rafa`
-- Fase 1 (planejamento) + Fase 2 banco (schema, RLS, auditoria, RPCs, harness PGlite 24/24) concluídas.
-- US1 frontend concluído: `src/pages/RegisterPage.tsx` (form cadastro, validação CPF/email/telefone/CEP, erros em PT, cartão com QR Code), `src/lib/validation.ts`, `src/lib/api.ts`, `src/lib/supabase.ts`, `src/App.tsx` (rotas), `src/styles.css`, `src/vite-env.d.ts`, `index.html`, `vitest.config.ts`, `package.json`.
+- Último commit: `db1b0c4 feat(frontend): US1 cadastro + login admin + registro de compra via QR Code`
+- Fase 0 (research) + Fase 1 (banco) concluídas. US1 (cadastro) + login admin + US3 (compra via QR) concluídos e verificados.
 - Verificação real: `npm run typecheck` OK, `npm test` 10/10 OK, `npm run build` OK, `prettier --check` OK.
 - ts 7.1.2 incompatível com typescript-eslint → lint removido; verificação = tsc + vitest + prettier.
 
@@ -34,6 +34,16 @@
 - Wallet (Google/Apple) = feature 002, fora deste escopo.
 - Sem histórico de sessão longo: cápsula + sessão nova (`/new`) ao trocar provider.
 
-## Pendências no tasks.md
-- T005 auth admin no frontend; T006 estrutura de API/rotas; T009 env/secrets no deploy
-- US2 wallet (feature 002), US3 scanner QR (página admin), US4 pontos (RPC pronta), US5 histórico (RPC pronta)
+## Pendências (tasks.md)
+- US3-1: scanner QR com camera API (atualmente entrada manual do UUID)
+- US4: acumulação de pontos (RPC pronta no banco)
+- US5: histórico de movimentações (RPC pronta)
+- US2: carteiras digitais (feature 002, futuro)
+- T006: Edge Functions register-purchase / issue-card (fase de frontend)
+
+## Concluído (último commit db1b0c4)
+- US1 cadastro cliente completo (validação CPF/email/telefone/CEP, erros PT)
+- Login admin Supabase Auth (`src/lib/auth.ts`, `src/pages/LoginPage.tsx`)
+- Registro de compra via QR Code (`src/pages/AdminPage.tsx`, `src/lib/api.ts` `registerPurchase`)
+- Rotas `/`, `/login`, `/admin` no `src/App.tsx`
+- `.env.example` com variáveis documentadas

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { isAdmin, signOutAdmin } from '../lib/auth';
 import { registerPurchase, type PurchaseResult } from '../lib/api';
 import { navigate } from '../lib/router';
+import QrScanner from '../components/QrScanner';
 
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [qrToken, setQrToken] = useState('');
+  const [scannedQrToken, setScannedQrToken] = useState<string | null>(null);
   const [amountCents, setAmountCents] = useState<number>(0);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(crypto.randomUUID());
   const [result, setResult] = useState<PurchaseResult | null>(null);
@@ -42,7 +44,8 @@ export default function AdminPage() {
     event.preventDefault();
     setError(null);
     setResult(null);
-    if (!uuidRegex.test(qrToken.trim())) {
+    const token = qrToken.trim() || (scannedQrToken ?? '');
+    if (!uuidRegex.test(token)) {
       setError('QR Code inválido. Informe o UUID do cartão.');
       return;
     }
@@ -55,12 +58,13 @@ export default function AdminPage() {
     setSubmitting(true);
     try {
       const res = await registerPurchase({
-        qrToken: qrToken.trim(),
+        qrToken: token,
         amountCents: amount,
         idempotencyKey: idempotencyKey.trim() || crypto.randomUUID(),
       });
       setResult(res);
       setQrToken('');
+      setScannedQrToken(null);
       setAmountCents(0);
       setIdempotencyKey(crypto.randomUUID());
     } catch (err) {
@@ -128,11 +132,22 @@ export default function AdminPage() {
                 type="text"
                 name="qr_token"
                 placeholder="Ex: 52998224-7254-4247-8247-250000000000"
-                value={qrToken}
-                onChange={(e) => setQrToken(e.target.value)}
+                value={qrToken || (scannedQrToken ?? '')}
+                onChange={(e) => {
+                  setQrToken(e.target.value);
+                  setScannedQrToken(null);
+                }}
               />
               <p className="muted">Conteúdo do QR Code impresso no cartão do cliente.</p>
             </Field>
+
+            <QrScanner
+              onScan={(value) => {
+                const uuid = value.replace(/^donarafa:\/\/card\//i, '');
+                setQrToken(uuid);
+                setScannedQrToken(uuid);
+              }}
+            />
 
             <Field label="Valor da compra (R$)">
               <input

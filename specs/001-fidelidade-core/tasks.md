@@ -54,9 +54,9 @@ description: "Task list for Dona Rafa loyalty system feature 001"
 - [ ] US2-4 [P] Handle missing wallet account gracefully
 
 ### US3: Registro de compra via QR Code
+- [x] US3-1 [P] Implement QR code scanner (camera API) — `src/components/QrScanner.tsx` (BarcodeDetector + fallback entrada manual UUID), integrado a `src/pages/AdminPage.tsx` — `typecheck` OK, `build` OK, `prettier` OK
 - [x] US3-2 [P] Map QR code to purchase transaction — `src/lib/api.ts` (`registerPurchase` → RPC `admin_register_purchase`), `src/pages/AdminPage.tsx` — `typecheck` OK, `build` OK
 - [x] US3-3 [P] Prevent duplicate registrations (idempotency key) — campo `idempotency_key` no form admin, RPC devolve `already_registered: true` — `typecheck` OK, `build` OK
-- [ ] US3-1 [P] Implement QR code scanner (camera/webcam endpoint) — pendente (usa entrada manual do UUID por enquanto)
 
 ### US4: Acumulação de pontos por compra
 - [ ] US4-1 [P] Calculate points based on amount and rules
