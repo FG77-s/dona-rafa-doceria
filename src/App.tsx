@@ -1,10 +1,17 @@
-import React from 'react';
-const App = () => {
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import RegisterPage from './pages/RegisterPage';
+import LoginPage from './pages/LoginPage';
+import AdminPage from './pages/AdminPage';
+
+export default function App() {
   return (
-    <div style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
-      <h1>Dona Rafa Doceria</h1>
-      <p>Projeto de fidelidade digital em desenvolvimento.</p>
-    </div>
+    <HashRouter>
+      <Routes>
+        <Route path="/" element={<RegisterPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </HashRouter>
   );
-};
-export default App;
+}

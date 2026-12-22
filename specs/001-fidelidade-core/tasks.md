@@ -22,12 +22,12 @@ description: "Task list for Dona Rafa loyalty system feature 001"
 
 - [x] T001 Create project structure per implementation plan
 - [x] T002 Initialize Node.js project with dependencies (React, Vite, TS)
-- [ ] T003 Configure linting and formatting tools (eslint, prettier)
+- [x] T003 Configure linting and formatting tools (prettier + tsc as lint substitute; TS 7.1.2 breaks typescript-eslint) — `prettier --check` OK, `tsc --noEmit` OK
 
 ## Phase 2: Foundational (Blocking Prerequisites) ⚠️ CRITICAL
 
 - [x] T004 Setup database schema and migration framework (PostgreSQL via Supabase) — `supabase init` + 4 migrations em `supabase/migrations/`
-- [ ] T005 Implement authentication/authorization framework (Supabase Auth + JWT) — `administrators` + `is_admin()` prontos; falta login no frontend
+- [x] T005 Implement authentication/authorization framework (Supabase Auth + JWT) — `administrators` + `is_admin()` prontos no banco; `src/lib/auth.ts`, `src/pages/LoginPage.tsx`, `src/lib/router.ts`, rotas `/login` e `/admin` no frontend — `typecheck` OK, `test` 10/10 OK
 - [ ] T006 Setup API routing and middleware structure — RPCs no banco prontas (contrato em `contracts/rpc-functions.md`); Edge Functions ficam para a fase de frontend
 - [x] T007 Create base models/entities (customers, loyalty_cards, purchases, rewards, redemptions, administrators) + `audit_log`, `wallet_passes`, `loyalty_rules`
 - [x] T008 Configure error handling and logging infrastructure — erros com SQLSTATE + `audit_log` append-only
@@ -41,11 +41,11 @@ description: "Task list for Dona Rafa loyalty system feature 001"
 ## Phase 3: User Story 1 - Cadastro de Cliente (Priority: P1) 🎯 MVP
 
 ### US1: Cadastro de cliente com dados pessoais
-- [ ] US1-1 [P] Create client registration form with validation (nome, CPF, email, celular, CEP)
-- [x] US1-2 [P] Validate CPF format using algorithm — `private.is_valid_cpf` (dígitos verificadores) + `register_customer`
-- [x] US1-3 [P] Store personal data encrypted at rest (pgcrypto) — `cpf_enc`/`email_enc`/`phone_enc` + `*_hash` HMAC
-- [ ] US1-4 [P] Display validation errors clearly
-- [x] US1-5 [P] Test independent: can register valid data → record created; invalid CPF → error shown — cenários no `npm run db:validate`
+- [x] US1-1 [P] Create client registration form with validation (nome, CPF, email, celular, CEP) — `src/pages/RegisterPage.tsx` — `typecheck` OK, `build` OK
+- [x] US1-2 [P] Validate CPF format using algorithm — `private.is_valid_cpf` (dígitos verificadores) + `register_customer` — banco 24/24 OK, `test` 10/10 OK
+- [x] US1-3 [P] Store personal data encrypted at rest (pgcrypto) — `cpf_enc`/`email_enc`/`phone_enc` + `*_hash` HMAC — banco 24/24 OK
+- [x] US1-4 [P] Display validation errors clearly — `src/pages/RegisterPage.tsx` exibe erros em PT por campo — `typecheck` OK, `build` OK
+- [x] US1-5 [P] Test independent: can register valid data → record created; invalid CPF → error shown — cenários no `npm run db:validate` (24/24)
 
 ### US2: Emissão de cartão de fidelidade em carteiras digitais
 - [ ] US2-1 [P] Integrate Google Wallet API (LoyaltyClass, LoyaltyObject)
@@ -54,9 +54,9 @@ description: "Task list for Dona Rafa loyalty system feature 001"
 - [ ] US2-4 [P] Handle missing wallet account gracefully
 
 ### US3: Registro de compra via QR Code
-- [ ] US3-1 [P] Implement QR code scanner (camera/webcam endpoint)
-- [ ] US3-2 [P] Map QR code to purchase transaction
-- [ ] US3-3 [P] Prevent duplicate registrations (idempotency key)
+- [x] US3-2 [P] Map QR code to purchase transaction — `src/lib/api.ts` (`registerPurchase` → RPC `admin_register_purchase`), `src/pages/AdminPage.tsx` — `typecheck` OK, `build` OK
+- [x] US3-3 [P] Prevent duplicate registrations (idempotency key) — campo `idempotency_key` no form admin, RPC devolve `already_registered: true` — `typecheck` OK, `build` OK
+- [ ] US3-1 [P] Implement QR code scanner (camera/webcam endpoint) — pendente (usa entrada manual do UUID por enquanto)
 
 ### US4: Acumulação de pontos por compra
 - [ ] US4-1 [P] Calculate points based on amount and rules

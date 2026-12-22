@@ -78,7 +78,9 @@ proj-dona-rafa/
 - [x] Harness de validação local (PGlite + pgcrypto) — `npm run db:validate`
 
 ### Phase 2: Frontend Core
-- [ ] Página de cadastro de cliente com validação de CPF
+- [x] Página de cadastro de cliente com validação de CPF — `src/pages/RegisterPage.tsx`, `typecheck` OK, `build` OK, `test` 10/10 OK
+- [x] Login de administrador (Supabase Auth) — `src/lib/auth.ts`, `src/pages/LoginPage.tsx`, `src/App.tsx` rotas `/login`, `/admin` — `typecheck` OK, `test` 10/10 OK
+- [x] Registro de compra via QR Code — `src/lib/api.ts` (`registerPurchase`), `src/pages/AdminPage.tsx` — `typecheck` OK, `build` OK
 - [ ] Página do cartão de fidelidade (PWA)
 - [ ] Painel admin: leitura de QR Code (camera API)
 - [ ] Painel admin: listagem de movimentações
