@@ -6,9 +6,13 @@ import {
   fetchActiveRewards,
   fetchCustomer,
   fetchCustomerHistory,
+  fetchWalletPasses,
+  issueWalletPass,
   type PurchaseResult,
   type CustomerSummary,
   type RedemptionResult,
+  type WalletPass,
+  type WalletIssueResult,
 } from '../lib/api';
 import { navigate } from '../lib/router';
 import QrScanner from '../components/QrScanner';
@@ -38,6 +42,8 @@ export default function AdminPage() {
     Array<{ id: string; name: string; description: string | null; points_cost: number }>
   >([]);
   const [redemptionResult, setRedemptionResult] = useState<RedemptionResult | null>(null);
+  const [walletPasses, setWalletPasses] = useState<WalletPass[]>([]);
+  const [walletResult, setWalletResult] = useState<WalletIssueResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [view, setView] = useState<View>('purchase');
@@ -153,6 +159,40 @@ export default function AdminPage() {
       setCustomer({ ...customer, points_balance: res.points_balance });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao resgatar recompensa.');
+    }
+  }
+
+  async function handleFetchWalletPasses() {
+    setWalletResult(null);
+    setWalletPasses([]);
+    if (!customer) {
+      setError('Informe o cartão do cliente primeiro.');
+      return;
+    }
+    try {
+      const passes = await fetchWalletPasses(customer.card.id);
+      setWalletPasses(passes);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Falha ao carregar carteiras.');
+    }
+  }
+
+  async function handleIssueWalletPass(platform: 'google' | 'apple') {
+    setWalletResult(null);
+    setError(null);
+    if (!customer) {
+      setError('Informe o cartão do cliente primeiro.');
+      return;
+    }
+    try {
+      const res = await issueWalletPass({ cardId: customer.card.id, platform });
+      setWalletResult(res);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : `Falha ao emitir ${platform === 'google' ? 'Google Wallet' : 'Apple Wallet'}.`,
+      );
     }
   }
 
@@ -405,6 +445,87 @@ export default function AdminPage() {
             <button className="btn ghost" type="button" onClick={() => setRedemptionResult(null)}>
               Novo resgate
             </button>
+          </div>
+        )}
+
+        {customer && (
+          <div className="card">
+            <h2>Carteiras digitais</h2>
+            <p className="sub">
+              {customer.card.card_number} — {customer.full_name}
+            </p>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+              <button
+                className="btn"
+                type="button"
+                disabled={!!walletResult}
+                onClick={() => handleIssueWalletPass('google')}
+              >
+                Emitir Google Wallet
+              </button>
+              <button
+                className="btn"
+                type="button"
+                disabled={!!walletResult}
+                onClick={() => handleIssueWalletPass('apple')}
+              >
+                Emitir Apple Wallet
+              </button>
+              <button
+                className="btn ghost"
+                type="button"
+                disabled={!!walletResult}
+                onClick={handleFetchWalletPasses}
+              >
+                Carregar carteiras
+              </button>
+            </div>
+
+            {walletResult && (
+              <div className="card">
+                <h3>{walletResult.platform === 'google' ? 'Google Wallet' : 'Apple Wallet'}</h3>
+                <p className="muted">{walletResult.message}</p>
+                {walletResult.status === 'issued' && (
+                  <p className="muted">ID externo: {walletResult.external_id ?? '—'}</p>
+                )}
+                {walletResult.save_url && (
+                  <a
+                    href={walletResult.save_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn ghost"
+                  >
+                    Adicionar à carteira
+                  </a>
+                )}
+                <button className="btn ghost" type="button" onClick={() => setWalletResult(null)}>
+                  Fechar
+                </button>
+              </div>
+            )}
+
+            {walletPasses.length > 0 && (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+                <thead>
+                  <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #ccc)' }}>
+                    <th style={{ padding: '0.5rem' }}>Plataforma</th>
+                    <th style={{ padding: '0.5rem' }}>Status</th>
+                    <th style={{ padding: '0.5rem' }}>Emitido em</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {walletPasses.map((pass) => (
+                    <tr key={pass.id} style={{ borderBottom: '1px solid var(--muted-border, #eee)' }}>
+                      <td style={{ padding: '0.5rem' }}>
+                        {pass.platform === 'google' ? 'Google Wallet' : 'Apple Wallet'}
+                      </td>
+                      <td style={{ padding: '0.5rem' }}>{pass.status}</td>
+                      <td style={{ padding: '0.5rem' }}>{pass.issued_at ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         )}
       </div>

@@ -73,8 +73,8 @@ proj-dona-rafa/
 - [x] RLS policies para cada tabela
 - [x] Triggers para histórico imutável e auditoria
 - [x] RPCs no banco: register_customer, admin_register_purchase, admin_redeem_reward, admin_issue_card, etc. (`contracts/rpc-functions.md`)
-- [ ] Edge Function: register-purchase (wrapper fino sobre a RPC, com rate limit)
-- [ ] Edge Function: issue-card (wrapper thin sobre a RPC)
+- [x] Edge Function: register-purchase (wrapper fino sobre a RPC, com rate limit) — `supabase/functions/register-purchase/index.ts`
+- [x] Edge Function: issue-card (wrapper thin sobre a RPC) — `supabase/functions/issue-card/index.ts`
 - [x] Harness de validação local (PGlite + pgcrypto) — `npm run db:validate`
 
 ### Phase 2: Frontend Core
@@ -88,9 +88,13 @@ proj-dona-rafa/
 - [ ] Painel admin: listagem de movimentações
 
 ### Phase 3: Wallet Integration
-- [ ] Google Wallet: LoyaltyClass + JWT signing
-- [ ] Apple Wallet: .pkpass generation
-- [ ] Webhooks de atualização de cartão
+- [x] Google Wallet: LoyaltyClass + LoyaltyObject payload builders (`src/lib/wallets.ts`)
+- [x] Apple Wallet: .pkpass JSON builder (`src/lib/wallets.ts`)
+- [x] UI de emissão e listagem de carteiras no admin (`src/pages/AdminPage.tsx`)
+- [x] RPC cliente: `fetchWalletPasses`, `issueWalletPass` (`src/lib/api.ts`)
+- [x] Webhooks de atualização de cartão — `supabase/functions/wallet-webhook/index.ts`, migration 005 com `admin_update_wallet_pass`
+- [x] Edge Function: register-purchase (wrapper fino sobre a RPC, com rate limit) — `supabase/functions/register-purchase/index.ts`
+- [x] Edge Function: issue-card (wrapper thin sobre a RPC) — `supabase/functions/issue-card/index.ts`
 
 ## Implementation Steps
 

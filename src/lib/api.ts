@@ -163,3 +163,43 @@ export async function redeemReward(params: {
   if (error) throw new ApiError(translateDbError(error.message, error.code), error.code);
   return data as RedemptionResult;
 }
+
+export type WalletPass = {
+  id: string;
+  card_id: string;
+  platform: 'google' | 'apple';
+  external_id: string | null;
+  status: 'pending' | 'issued' | 'revoked';
+  issued_at: string | null;
+  updated_at: string;
+};
+
+export async function fetchWalletPasses(cardId: string): Promise<WalletPass[]> {
+  const { data, error } = await getSupabase()
+    .from('wallet_passes')
+    .select('*')
+    .eq('card_id', cardId)
+    .order('updated_at', { ascending: false });
+  if (error) throw new ApiError(translateDbError(error.message, error.code), error.code);
+  return (data ?? []) as WalletPass[];
+}
+
+export type WalletIssueResult = {
+  platform: 'google' | 'apple';
+  status: 'issued' | 'skipped' | 'error';
+  external_id: string | null;
+  save_url: string | null;
+  message: string;
+};
+
+export async function issueWalletPass(params: {
+  cardId: string;
+  platform: 'google' | 'apple';
+}): Promise<WalletIssueResult> {
+  const { data, error } = await getSupabase().rpc('admin_issue_wallet_pass', {
+    p_card_id: params.cardId,
+    p_platform: params.platform,
+  });
+  if (error) throw new ApiError(translateDbError(error.message, error.code), error.code);
+  return data as WalletIssueResult;
+}

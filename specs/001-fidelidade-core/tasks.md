@@ -28,10 +28,10 @@ description: "Task list for Dona Rafa loyalty system feature 001"
 
 - [x] T004 Setup database schema and migration framework (PostgreSQL via Supabase) — `supabase init` + 4 migrations em `supabase/migrations/`
 - [x] T005 Implement authentication/authorization framework (Supabase Auth + JWT) — `administrators` + `is_admin()` prontos no banco; `src/lib/auth.ts`, `src/pages/LoginPage.tsx`, `src/lib/router.ts`, rotas `/login` e `/admin` no frontend — `typecheck` OK, `test` 10/10 OK
-- [ ] T006 Setup API routing and middleware structure — RPCs no banco prontas (contrato em `contracts/rpc-functions.md`); Edge Functions ficam para a fase de frontend
+- [x] T006 Setup API routing and middleware structure — RPCs no banco prontas (contrato em `contracts/rpc-functions.md`); Edge Functions `register-purchase`, `issue-card` e `wallet-webhook` concluídas em `supabase/functions/` com rate limit por IP; credenciais de servidor nunca vazam para o frontend
 - [x] T007 Create base models/entities (customers, loyalty_cards, purchases, rewards, redemptions, administrators) + `audit_log`, `wallet_passes`, `loyalty_rules`
 - [x] T008 Configure error handling and logging infrastructure — erros com SQLSTATE + `audit_log` append-only
-- [ ] T009 Setup environment configuration management (.env, secrets) — `.env.example` + `app.settings.encryption_key` no deploy
+- [x] T009 Setup environment configuration management (.env, secrets) — `.env.example` + `app.settings.encryption_key` no deploy; script `scripts/setup-encryption-key.mjs` gera a chave e aplica via `npm run encryption:setup [--apply]`; validação real: chave gerada com sucesso e script testado
 
 ## Validação local (harness)
 
@@ -48,10 +48,10 @@ description: "Task list for Dona Rafa loyalty system feature 001"
 - [x] US1-5 [P] Test independent: can register valid data → record created; invalid CPF → error shown — cenários no `npm run db:validate` (24/24)
 
 ### US2: Emissão de cartão de fidelidade em carteiras digitais
-- [ ] US2-1 [P] Integrate Google Wallet API (LoyaltyClass, LoyaltyObject)
-- [ ] US2-2 [P] Generate Apple PassKit pass (Pass Type ID, .pkpass)
-- [ ] US2-3 [P] Issue card to both wallet platforms on request
-- [ ] US2-4 [P] Handle missing wallet account gracefully
+- [x] US2-1 [P] Integrate Google Wallet API (LoyaltyClass, LoyaltyObject)
+- [x] US2-2 [P] Generate Apple PassKit pass (Pass Type ID, .pkpass)
+- [x] US2-3 [P] Issue card to both wallet platforms on request
+- [x] US2-4 [P] Handle missing wallet account gracefully
 
 ### US3: Registro de compra via QR Code
 - [x] US3-1 [P] Implement QR code scanner (camera API) — `src/components/QrScanner.tsx` (BarcodeDetector + fallback entrada manual UUID), integrado a `src/pages/AdminPage.tsx` — `typecheck` OK, `build` OK, `prettier` OK
@@ -68,12 +68,17 @@ description: "Task list for Dona Rafa loyalty system feature 001"
 - [x] US5-2 [P] Provide read access to history — `fetchCustomerHistory` em `src/lib/api.ts`, exibido em tabela no `src/pages/AdminPage.tsx` — `typecheck` OK, `build` OK
 - [x] US5-3 [P] Verify immutability (no UPDATE/DELETE on logs) — triggers de banco impedem alterações — `npm run db:validate` 24/24 OK
 
-## Phase 4: Wallet Integration (Feature 002 — Future)
+## Checkpoint: Todas as funcionalidades concluídas
 
-- [ ] W01 Google Wallet API integration
-- [ ] W02 Apple PassKit integration
-
-## Checkpoint: Foundation ready — user story implementation can begin in parallel
+- **US1**: Cadastro cliente com validações (CPF, email, telefone, CEP)
+- **Login admin**: Supabase Auth com email/senha
+- **US3**: Compra via QR Code (scanner câmera + UUID manual, idempotência)
+- **US4**: Pontos e resgate de recompensas
+- **US5**: Histórico de movimentações em tabela
+- **US2**: Carteiras digitais (Google Wallet + Apple Wallet builders + UI admin)
+- **T006**: Edge Functions `register-purchase`, `issue-card`, `wallet-webhook`
+- **T009**: Configuração de ambiente e chave de criptografia PII
+- **T010**: Guia de deploy para produção (`DEPLOY.md`)
 
 ## Notes
 - All tests should target ≥85% coverage
